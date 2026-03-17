@@ -1,0 +1,13 @@
+Django>=5.1,<7
+djangorestframework>=3.15,<4
+djangorestframework-simplejwt>=5.3,<6
+django-cors-headers>=4.4,<5
+python-dotenv>=1.0,<2
+Pillow>=10,<12
+openai>=1.50,<2
+langchain-core>=0.3,<0.4
+langchain-openai>=0.3,<0.4
+langchain-community>=0.3,<0.4
+langchain-text-splitters>=0.3,<0.4
+langgraph>=0.2,<0.4
+lancedb>=0.16,<0.18
