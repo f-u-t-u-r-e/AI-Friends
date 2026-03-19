@@ -26,10 +26,7 @@ async function loadMore() {
         items_count: friends.value.length,
       }
     })
-    const data = res.data
-    if (data.result === 'success') {
-      newFriends = data.friends
-    }
+    newFriends = res.data.friends || []
   } catch (err) {
   } finally {
     isLoading.value = false

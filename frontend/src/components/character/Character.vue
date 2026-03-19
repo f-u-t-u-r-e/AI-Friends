@@ -16,24 +16,20 @@ const router = useRouter()
 
 async function handleRemoveCharacter() {
   try {
-    const res = await api.post('/api/create/character/remove/', {
+    await api.post('/api/create/character/remove/', {
       character_id: props.character.id,
     })
-    if (res.data.result === 'success') {
-      emit('remove', props.character.id)
-    }
+    emit('remove', props.character.id)
   } catch (err) {
   }
 }
 
 async function handleRemoveFriend() {
   try {
-    const res = await api.post('/api/friend/remove/', {
+    await api.post('/api/friend/remove/', {
       friend_id: props.friendId,
     })
-    if (res.data.result === 'success') {
-      emit('remove', props.friendId)
-    }
+    emit('remove', props.friendId)
   } catch (err) {
   }
 }
@@ -51,11 +47,8 @@ async function openChatField() {
       const res = await api.post('/api/friend/get_or_create/', {
         character_id: props.character.id,
       })
-      const data = res.data
-      if (data.result === 'success') {
-        friend.value = data.friend
-        chatFieldRef.value.showModal()
-      }
+      friend.value = res.data.friend
+      chatFieldRef.value.showModal()
     } catch (err) {
     }
   }

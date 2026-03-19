@@ -17,14 +17,12 @@ function closeMenu() {
 
 async function handleLogout() {
   try {
-    const res = await api.post('/api/user/account/logout/')
-    if (res.data.result === 'success') {
-      user.logout()
-      closeMenu()
-      await router.push({
-        name: 'homepage-index',
-      })
-    }
+    await api.post('/api/user/account/logout/')
+    user.logout()
+    closeMenu()
+    await router.push({
+      name: 'homepage-index',
+    })
   } catch (err) {
   }
 }

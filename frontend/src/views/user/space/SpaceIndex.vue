@@ -43,11 +43,8 @@ async function loadMore() {
         user_id: route.params.user_id,
       }
     })
-    const data = res.data
-    if (data.result === 'success') {
-      userProfile.value = data.user_profile
-      newCharacters = data.characters
-    }
+    userProfile.value = res.data.user_profile
+    newCharacters = res.data.characters || []
   } catch (err) {
   } finally {
     isLoading.value = false

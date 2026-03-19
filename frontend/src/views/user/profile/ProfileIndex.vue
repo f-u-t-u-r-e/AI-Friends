@@ -5,6 +5,7 @@ import Profile from "@/views/user/profile/components/Profile.vue";
 import {useUserStore} from "@/stores/user.js";
 import {ref, useTemplateRef} from "vue";
 import api from "@/js/http/api.js";
+import {toUserMessage} from "@/js/http/httpError.js";
 
 const user = useUserStore()
 
@@ -35,14 +36,9 @@ async function handleUpdate() {
     }
     try {
       const res = await api.post('/api/user/profile/update/', formData)
-      const data = res.data
-      if (data.result === 'success') {
-        user.setUserInfo(data)
-      } else {
-        errorMessage.value = data.result
-      }
+      user.setUserInfo(res.data)
     } catch (err) {
-      errorMessage.value = err?.response?.data?.result || '上传失败，请稍后重试'
+      errorMessage.value = toUserMessage(err, '上传失败，请稍后重试')
     }
   }
 }

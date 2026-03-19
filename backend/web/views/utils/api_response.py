@@ -12,7 +12,7 @@ def success_payload(data=None, request_id=None):
         'result': 'success',
         'request_id': request_id or new_request_id(),
     }
-    if data:
+    if data is not None:
         payload.update(data)
     return payload
 
@@ -24,7 +24,7 @@ def error_payload(error_code, message, request_id=None, data=None):
         'message': message,
         'request_id': request_id or new_request_id(),
     }
-    if data:
+    if data is not None:
         payload.update(data)
     return payload
 
@@ -42,4 +42,13 @@ def error_response(error_code, message, request_id=None, status=400, data=None):
             data=data,
         ),
         status=status,
+    )
+
+
+def internal_error_response(request_id=None):
+    return error_response(
+        error_code='INTERNAL_ERROR',
+        message='系统异常，请稍后重试',
+        request_id=request_id,
+        status=500,
     )

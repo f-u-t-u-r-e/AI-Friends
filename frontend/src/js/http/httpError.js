@@ -3,6 +3,10 @@ export const ErrorCodes = {
   NETWORK_ERROR: 'NETWORK_ERROR',
   REQUEST_ABORTED: 'REQUEST_ABORTED',
   AUTH_EXPIRED: 'AUTH_EXPIRED',
+  VALIDATION_ERROR: 'VALIDATION_ERROR',
+  CONFLICT: 'CONFLICT',
+  NOT_FOUND: 'NOT_FOUND',
+  PERMISSION_DENIED: 'PERMISSION_DENIED',
   SERVER_ERROR: 'SERVER_ERROR',
   UPSTREAM_ERROR: 'UPSTREAM_ERROR',
   UNKNOWN_ERROR: 'UNKNOWN_ERROR',
@@ -33,8 +37,33 @@ function isUpstreamCode(code) {
 }
 
 export function mapHttpErrorCode(status, backendCode) {
-  if (status === 401) return ErrorCodes.AUTH_EXPIRED
+  if (backendCode === 'AUTH_EXPIRED' || backendCode === 'AUTH_REQUIRED') {
+    return ErrorCodes.AUTH_EXPIRED
+  }
+  if (backendCode === 'PERMISSION_DENIED') return ErrorCodes.PERMISSION_DENIED
+  if (backendCode === 'USERNAME_EXISTS') return ErrorCodes.CONFLICT
+  if (
+    backendCode === 'CHARACTER_NOT_FOUND'
+    || backendCode === 'FRIEND_NOT_FOUND'
+    || backendCode === 'USER_PROFILE_NOT_FOUND'
+    || backendCode === 'NOT_FOUND'
+  ) {
+    return ErrorCodes.NOT_FOUND
+  }
+  if (
+    backendCode === 'INVALID_PARAMS'
+    || backendCode === 'EMPTY_MESSAGE'
+    || backendCode === 'INVALID_CREDENTIALS'
+    || backendCode === 'MISSING_PHOTO'
+    || backendCode === 'MISSING_BACKGROUND_IMAGE'
+  ) {
+    return ErrorCodes.VALIDATION_ERROR
+  }
   if (isUpstreamCode(backendCode)) return ErrorCodes.UPSTREAM_ERROR
+  if (status === 401) return ErrorCodes.AUTH_EXPIRED
+  if (status === 403) return ErrorCodes.PERMISSION_DENIED
+  if (status === 404) return ErrorCodes.NOT_FOUND
+  if (status === 409) return ErrorCodes.CONFLICT
   if (status >= 500) return ErrorCodes.SERVER_ERROR
   return ErrorCodes.UNKNOWN_ERROR
 }

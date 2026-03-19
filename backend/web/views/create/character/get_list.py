@@ -1,21 +1,35 @@
-from django.contrib.auth.models import User
 from rest_framework.views import APIView
-from rest_framework.response import Response
 
 from web.models.character import Character
 from web.models.user import UserProfile
+from web.views.serializers import CharacterListQuerySerializer, first_error_message
+from web.views.utils.api_response import (
+    error_response,
+    internal_error_response,
+    new_request_id,
+    success_response,
+)
 
 
 class GetListCharacterView(APIView):
     def get(self, request):
+        request_id = new_request_id()
+        serializer = CharacterListQuerySerializer(data=request.query_params)
+        if not serializer.is_valid():
+            return error_response(
+                error_code='INVALID_PARAMS',
+                message=first_error_message(serializer.errors) or '请求参数格式错误',
+                request_id=request_id,
+            )
+
+        user_id = serializer.validated_data['user_id']
+        items_count = serializer.validated_data['items_count']
         try:
-            items_count = int(request.query_params.get('items_count'))
-            user_id = int(request.query_params.get('user_id'))
-            user = User.objects.get(id=user_id)
-            user_profile = UserProfile.objects.get(user=user)
+            user_profile = UserProfile.objects.select_related('user').get(user_id=user_id)
             characters_raw = Character.objects.filter(
                 author=user_profile
-            ).order_by('-id')[items_count: items_count + 20]
+            ).select_related('author__user').order_by('-id')[items_count: items_count + 20]
+
             characters = []
             for character in characters_raw:
                 author = character.author
@@ -29,19 +43,27 @@ class GetListCharacterView(APIView):
                         'user_id': author.user_id,
                         'username': author.user.username,
                         'photo': author.photo.url,
-                    }
+                    },
                 })
-            return Response({
-                'result': 'success',
+        except UserProfile.DoesNotExist:
+            return error_response(
+                error_code='USER_PROFILE_NOT_FOUND',
+                message='用户不存在',
+                request_id=request_id,
+                status=404,
+            )
+        except Exception:
+            return internal_error_response(request_id=request_id)
+
+        return success_response(
+            data={
                 'user_profile': {
-                    'user_id': user.id,
-                    'username': user.username,
+                    'user_id': user_profile.user_id,
+                    'username': user_profile.user.username,
                     'profile': user_profile.profile,
                     'photo': user_profile.photo.url,
                 },
                 'characters': characters,
-            })
-        except:
-            return Response({
-                'result': '系统异常，请稍后重试'
-            })
+            },
+            request_id=request_id,
+        )

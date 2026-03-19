@@ -50,13 +50,7 @@ async function loadMore() {
         friend_id: props.friendId,
       },
     })
-
-    const data = res.data
-    if (data.result === 'success') {
-      newMessages = data.messages || []
-    } else {
-      throw new Error(data.message || data.result || '历史消息加载失败')
-    }
+    newMessages = res.data.messages || []
   } catch (err) {
     if (currentFriendId !== props.friendId) {
       isLoading.value = false

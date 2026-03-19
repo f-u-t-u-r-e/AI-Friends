@@ -43,6 +43,36 @@ def collect_sse_events(streaming_response):
     return events
 
 
+class AccountApiTests(APITestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username="alice", password="pw123456")
+        UserProfile.objects.create(user=self.user)
+
+    def test_login_invalid_credentials(self):
+        response = self.client.post(
+            "/api/user/account/login/",
+            {"username": "alice", "password": "bad-password"},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.data["result"], "error")
+        self.assertEqual(response.data["error_code"], "INVALID_CREDENTIALS")
+        self.assertIn("request_id", response.data)
+
+    def test_refresh_token_missing(self):
+        response = self.client.post(
+            "/api/user/account/refresh_token/",
+            {},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 401)
+        self.assertEqual(response.data["result"], "error")
+        self.assertEqual(response.data["error_code"], "AUTH_EXPIRED")
+        self.assertIn("request_id", response.data)
+
+
 class BaseAuthenticatedAPITestCase(APITestCase):
     def setUp(self):
         self.user = User.objects.create_user(username="alice", password="pw123456")
@@ -118,8 +148,10 @@ class CharacterConfigApiTests(BaseAuthenticatedAPITestCase):
             format="multipart",
         )
 
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.data["result"], "人设不能为空")
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.data["result"], "error")
+        self.assertEqual(response.data["error_code"], "INVALID_PARAMS")
+        self.assertIn("request_id", response.data)
 
     def test_create_and_get_single_character_with_model_config(self):
         create_response = self.client.post(
@@ -139,6 +171,8 @@ class CharacterConfigApiTests(BaseAuthenticatedAPITestCase):
 
         self.assertEqual(create_response.status_code, 200)
         self.assertEqual(create_response.data["result"], "success")
+        self.assertIn("request_id", create_response.data)
+        self.assertIn("character_id", create_response.data)
 
         character = Character.objects.filter(author=self.user_profile, name="My AI").order_by("-id").first()
         self.assertIsNotNone(character)
@@ -149,10 +183,64 @@ class CharacterConfigApiTests(BaseAuthenticatedAPITestCase):
         )
         self.assertEqual(get_response.status_code, 200)
         self.assertEqual(get_response.data["result"], "success")
+        self.assertIn("request_id", get_response.data)
         self.assertEqual(get_response.data["character"]["persona"], "always calm and concise")
         self.assertEqual(get_response.data["character"]["model_name"], "gpt-4.1-mini")
         self.assertEqual(get_response.data["character"]["api_base"], "https://example.com/v1")
-        self.assertEqual(get_response.data["character"]["api_key"], "secret-key")
+        self.assertTrue(get_response.data["character"]["has_api_key"])
+        self.assertTrue(get_response.data["character"]["api_key_masked"].startswith("secr"))
+        self.assertTrue(get_response.data["character"]["api_key_masked"].endswith("-key"))
+        self.assertNotIn("api_key", get_response.data["character"])
+
+    def test_update_character_api_key_missing_keeps_value_and_empty_clears_value(self):
+        character = Character.objects.create(
+            author=self.user_profile,
+            name="My AI",
+            photo=make_image_file("avatar.gif"),
+            profile="public profile",
+            persona="always calm and concise",
+            model_name="gpt-4.1-mini",
+            api_base="https://example.com/v1",
+            api_key="secret-key",
+            background_image=make_image_file("bg.gif"),
+        )
+
+        keep_response = self.client.post(
+            "/api/create/character/update/",
+            {
+                "character_id": character.id,
+                "name": "My AI Updated",
+                "profile": "public profile updated",
+                "persona": "always calm and concise",
+                "model_name": "gpt-4.1-mini",
+                "api_base": "https://example.com/v1",
+            },
+            format="multipart",
+        )
+        self.assertEqual(keep_response.status_code, 200)
+        self.assertEqual(keep_response.data["result"], "success")
+        self.assertIn("request_id", keep_response.data)
+        character.refresh_from_db()
+        self.assertEqual(character.api_key, "secret-key")
+
+        clear_response = self.client.post(
+            "/api/create/character/update/",
+            {
+                "character_id": character.id,
+                "name": "My AI Updated",
+                "profile": "public profile updated",
+                "persona": "always calm and concise",
+                "model_name": "gpt-4.1-mini",
+                "api_base": "https://example.com/v1",
+                "api_key": "",
+            },
+            format="multipart",
+        )
+        self.assertEqual(clear_response.status_code, 200)
+        self.assertEqual(clear_response.data["result"], "success")
+        self.assertIn("request_id", clear_response.data)
+        character.refresh_from_db()
+        self.assertEqual(character.api_key, "")
 
 
 class ChatApiTests(BaseAuthenticatedAPITestCase):

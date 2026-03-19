@@ -10,6 +10,7 @@ import {ref, useTemplateRef} from "vue";
 import api from "@/js/http/api.js";
 import {useRouter} from "vue-router";
 import {useUserStore} from "@/stores/user.js";
+import {toUserMessage} from "@/js/http/httpError.js";
 
 const user = useUserStore()
 const router = useRouter()
@@ -66,20 +67,15 @@ async function handleCreate() {
     formData.append('background_image', backgroundImageFile)
 
     try {
-      const res = await api.post('/api/create/character/create/', formData)
-      const data = res.data
-      if (data.result === 'success') {
-        await router.push({
-          name: 'user-space-index',
-          params: {
-            user_id: user.id,
-          }
-        })
-      } else {
-        errorMessage.value = data.result
-      }
+      await api.post('/api/create/character/create/', formData)
+      await router.push({
+        name: 'user-space-index',
+        params: {
+          user_id: user.id,
+        }
+      })
     } catch (err) {
-      errorMessage.value = err?.response?.data?.result || '上传失败，请稍后重试'
+      errorMessage.value = toUserMessage(err, '上传失败，请稍后重试')
     }
   }
 }

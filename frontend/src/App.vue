@@ -27,10 +27,7 @@ onMounted(async () => {
   window.addEventListener('auth:expired', handleAuthExpired)
   try {
     const res = await api.get('/api/user/account/get_user_info/')
-    const data = res.data
-    if (data.result === 'success') {
-      user.setUserInfo(data)
-    }
+    user.setUserInfo(res.data)
   } catch (err) {
     if (route.meta.needLogin) {
       sessionExpiredMessage.value = toUserMessage(err, '请先登录')

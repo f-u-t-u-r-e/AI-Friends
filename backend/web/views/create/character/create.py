@@ -1,74 +1,74 @@
-from rest_framework.views import APIView
-from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.views import APIView
 
 from web.models.character import Character
 from web.models.user import UserProfile
+from web.views.serializers import CharacterCreateSerializer, first_error_message
+from web.views.utils.api_response import (
+    error_response,
+    internal_error_response,
+    new_request_id,
+    success_response,
+)
 
 
 class CreateCharacterView(APIView):
     permission_classes = [IsAuthenticated]
+
     def post(self, request):
+        request_id = new_request_id()
+
+        serializer = CharacterCreateSerializer(data=request.data)
+        if not serializer.is_valid():
+            return error_response(
+                error_code='INVALID_PARAMS',
+                message=first_error_message(serializer.errors) or '请求参数不合法',
+                request_id=request_id,
+            )
+
+        photo = request.FILES.get('photo')
+        if not photo:
+            return error_response(
+                error_code='MISSING_PHOTO',
+                message='头像不能为空',
+                request_id=request_id,
+            )
+        background_image = request.FILES.get('background_image')
+        if not background_image:
+            return error_response(
+                error_code='MISSING_BACKGROUND_IMAGE',
+                message='聊天背景不能为空',
+                request_id=request_id,
+            )
+
         try:
-            user = request.user
-            user_profile = UserProfile.objects.get(user=user)
-            name = request.data.get('name', '').strip()
-            profile = request.data.get('profile', '').strip()[:100000]
-            persona = request.data.get('persona', '').strip()[:5000]
-            model_name = request.data.get('model_name', '').strip()[:100]
-            api_base = request.data.get('api_base', '').strip()[:500]
-            api_key = request.data.get('api_key', '').strip()[:500]
-            photo = request.FILES.get('photo', None)
-            background_image = request.FILES.get('background_image', None)
+            user_profile = UserProfile.objects.get(user=request.user)
+        except UserProfile.DoesNotExist:
+            return error_response(
+                error_code='USER_PROFILE_NOT_FOUND',
+                message='用户资料不存在',
+                request_id=request_id,
+                status=404,
+            )
+        except Exception:
+            return internal_error_response(request_id=request_id)
 
-            if not name:
-                return Response({
-                    'result': '名字不能为空'
-                })
-            if not profile:
-                return Response({
-                    'result': '角色介绍不能为空'
-                })
-            if not persona:
-                return Response({
-                    'result': '人设不能为空'
-                })
-            if not model_name:
-                return Response({
-                    'result': '模型不能为空'
-                })
-            if not api_base:
-                return Response({
-                    'result': 'API地址不能为空'
-                })
-            if not api_key:
-                return Response({
-                    'result': 'API Key不能为空'
-                })
-            if not photo:
-                return Response({
-                    'result': '头像不能为空'
-                })
-            if not background_image:
-                return Response({
-                    'result': '聊天背景不能为空'
-                })
-
-            Character.objects.create(
+        try:
+            character = Character.objects.create(
                 author=user_profile,
-                name=name,
-                profile=profile,
-                persona=persona,
-                model_name=model_name,
-                api_base=api_base,
-                api_key=api_key,
+                name=serializer.validated_data['name'],
+                profile=serializer.validated_data['profile'],
+                persona=serializer.validated_data['persona'],
+                model_name=serializer.validated_data['model_name'],
+                api_base=serializer.validated_data['api_base'],
+                api_key=serializer.validated_data['api_key'],
                 photo=photo,
                 background_image=background_image,
             )
-            return Response({
-                'result': 'success',
-            })
-        except:
-            return Response({
-                'result': '系统异常，请稍后重试'
-            })
+        except Exception:
+            return internal_error_response(request_id=request_id)
+
+        return success_response(
+            data={'character_id': character.id},
+            request_id=request_id,
+        )

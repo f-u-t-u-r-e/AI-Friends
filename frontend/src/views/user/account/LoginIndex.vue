@@ -26,19 +26,15 @@ async function handleLogin() {
         password: password.value,
       })
       const data = res.data
-      if (data.result === 'success') {
-        user.setAccessToken(data.access)
-        user.setUserInfo(data)
-        const redirect = route.query.redirect
-        if (typeof redirect === 'string' && redirect) {
-          await router.push(redirect)
-        } else {
-          await router.push({
-            name: 'homepage-index'
-          })
-        }
+      user.setAccessToken(data.access)
+      user.setUserInfo(data)
+      const redirect = route.query.redirect
+      if (typeof redirect === 'string' && redirect) {
+        await router.push(redirect)
       } else {
-        errorMessage.value = data.message || data.result
+        await router.push({
+          name: 'homepage-index'
+        })
       }
     } catch (err) {
       errorMessage.value = toUserMessage(err, '登录失败，请稍后重试')

@@ -10,6 +10,7 @@ import {onMounted, ref, useTemplateRef} from "vue";
 import api from "@/js/http/api.js";
 import {useRoute, useRouter} from "vue-router";
 import {useUserStore} from "@/stores/user.js";
+import {toUserMessage} from "@/js/http/httpError.js";
 
 const user = useUserStore()
 const router = useRouter()
@@ -24,11 +25,9 @@ onMounted(async () => {
         character_id: characterId,
       }
     })
-    const data = res.data
-    if (data.result === 'success') {
-      character.value = data.character
-    }
+    character.value = res.data.character
   } catch (err) {
+    errorMessage.value = toUserMessage(err, '角色加载失败，请稍后重试')
   }
 })
 
@@ -50,6 +49,7 @@ async function handleUpdate() {
   const modelName = modelNameRef.value.myModelName?.trim()
   const apiBase = apiConfigRef.value.myApiBase?.trim()
   const apiKey = apiConfigRef.value.myApiKey?.trim()
+  const clearApiKey = !!apiConfigRef.value.clearApiKey
   const backgroundImage = backgroundImageRef.value.myBackgroundImage
   const backgroundImageFile = backgroundImageRef.value.myBackgroundImageFile
 
@@ -66,7 +66,7 @@ async function handleUpdate() {
     errorMessage.value = '模型不能为空'
   } else if (!apiBase) {
     errorMessage.value = 'API地址不能为空'
-  } else if (!apiKey) {
+  } else if (!apiKey && !clearApiKey && !character.value?.has_api_key) {
     errorMessage.value = 'API Key不能为空'
   } else if (!backgroundImage) {
     errorMessage.value = '聊天背景不能为空'
@@ -78,7 +78,11 @@ async function handleUpdate() {
     formData.append('persona', persona)
     formData.append('model_name', modelName)
     formData.append('api_base', apiBase)
-    formData.append('api_key', apiKey)
+    if (clearApiKey) {
+      formData.append('api_key', '')
+    } else if (apiKey) {
+      formData.append('api_key', apiKey)
+    }
 
     if (photoFile) {
       formData.append('photo', photoFile)
@@ -90,19 +94,14 @@ async function handleUpdate() {
 
     try {
       const res = await api.post('/api/create/character/update/', formData)
-      const data = res.data
-      if (data.result === 'success') {
-        await router.push({
-          name: 'user-space-index',
-          params: {
-            user_id: user.id,
-          }
-        })
-      } else {
-        errorMessage.value = data.result
-      }
+      await router.push({
+        name: 'user-space-index',
+        params: {
+          user_id: user.id,
+        }
+      })
     } catch (err) {
-      errorMessage.value = err?.response?.data?.result || '上传失败，请稍后重试'
+      errorMessage.value = toUserMessage(err, '上传失败，请稍后重试')
     }
   }
 }
@@ -135,7 +134,12 @@ async function handleUpdate() {
               <Profile ref="profile-ref" :profile="character.profile" />
               <Persona ref="persona-ref" :persona="character.persona" />
               <ModelName ref="model-name-ref" :modelName="character.model_name" />
-              <ApiConfig ref="api-config-ref" :apiBase="character.api_base" :apiKey="character.api_key" />
+              <ApiConfig
+                ref="api-config-ref"
+                :apiBase="character.api_base"
+                :apiKeyMasked="character.api_key_masked"
+                :hasApiKey="character.has_api_key"
+              />
             </div>
           </section>
         </div>

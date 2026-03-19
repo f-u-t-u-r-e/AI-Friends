@@ -59,3 +59,26 @@ Frontend environment variables (`frontend/.env.development`):
 - Media files are served from `/media/` in development mode.
 - Refresh token is stored in an `HttpOnly` cookie.
 - For production, set `DEBUG=False`, `COOKIE_SECURE=True`, and proper `ALLOWED_HOSTS` / `CORS_ALLOWED_ORIGINS`.
+
+## API Response Contract
+
+All API endpoints return a unified JSON structure:
+
+- Success: `{"result":"success","request_id":"...","...": "..."}`
+- Error: `{"result":"error","error_code":"...","message":"...","request_id":"..."}`
+
+Common error codes:
+
+- `INVALID_PARAMS`: request validation failed
+- `AUTH_EXPIRED` / `AUTH_REQUIRED`: login state invalid or expired
+- `INVALID_CREDENTIALS`: username or password is incorrect
+- `USERNAME_EXISTS`: username is already taken
+- `CHARACTER_NOT_FOUND` / `FRIEND_NOT_FOUND`: target resource does not exist
+- `UPSTREAM_CONFIG_MISSING` / `UPSTREAM_INIT_FAILED` / `UPSTREAM_ERROR`: model service issue
+- `INTERNAL_ERROR`: server-side unexpected exception
+
+Character detail API (`/api/create/character/get_single/`) no longer returns raw `api_key`.
+It now returns:
+
+- `api_key_masked`: masked value for display only
+- `has_api_key`: whether a key is configured

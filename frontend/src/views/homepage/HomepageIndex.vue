@@ -33,10 +33,7 @@ async function loadMore() {
         search_query: route.query.q || '',
       }
     })
-    const data = res.data
-    if (data.result === 'success') {
-      newCharacters = data.characters
-    }
+    newCharacters = res.data.characters || []
   } catch (err) {
   } finally {
     isLoading.value = false
